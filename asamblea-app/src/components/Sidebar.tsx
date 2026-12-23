@@ -1,0 +1,165 @@
+"use client";
+import {
+  useCallback, useEffect, useLayoutEffect, useRef,
+} from "react";
+import { LogOut, Users, Globe, Landmark, X } from "lucide-react";
+import { COLOR_ACENTO_DEFAULT } from "@/lib/useConfigGlobal";
+import { RailBottomDecor, PillLeaves } from "@/components/ui/BrandDecor";
+
+// `label` es el nombre corto que cabe debajo del ícono; `title` es el nombre completo.
+const menuItems = [
+  { id: "asamblea", label: "Asambleas", title: "Asambleas", icon: Landmark },
+  { id: "invitados", label: "Temporales", title: "Usuarios temporales", icon: Users },
+  { id: "proyector", label: "Proyector", title: "Pantalla del salón", icon: Globe },
+];
+
+interface SidebarProps {
+  activeTab: string;
+  setActiveTab: (tab: string) => void;
+  isOpen: boolean;
+  setIsOpen: (open: boolean) => void;
+  onLogout: () => void;
+  role: string;
+  colorAcento?: string;
+  /** Globitos de aviso por sección (pagos por revisar, solicitudes, etc.) */
+  badges?: Record<string, number>;
+}
+
+export default function Sidebar({
+  activeTab, setActiveTab, isOpen, setIsOpen, onLogout, role,
+  colorAcento = COLOR_ACENTO_DEFAULT, badges = {},
+}: SidebarProps) {
+  // El rol "contador" solo ve Cartera, Reportes y Presupuesto (este último en solo lectura).
+  const filteredMenuItems = menuItems.filter(item => {
+    if (role === "contador") return ["deudores", "reportes", "presupuesto"].includes(item.id);
+    return true;
+  });
+
+  // ── Píldora que se desliza hasta la sección activa ─────────────────────
+  const navRef = useRef<HTMLElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const btnRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const primeraVez = useRef(true);
+
+  // Se escribe directo en el DOM (sin estado) para que el deslizamiento sea fluido.
+  const medir = useCallback(() => {
+    const pillEl = pillRef.current;
+    if (!pillEl) return;
+    const el = btnRefs.current.get(activeTab);
+    if (!el) { pillEl.style.opacity = "0"; return; }
+    pillEl.style.width = `${el.offsetWidth}px`;
+    pillEl.style.height = `${el.offsetHeight}px`;
+    pillEl.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`;
+    pillEl.style.opacity = "1";
+  }, [activeTab]);
+
+  useLayoutEffect(() => {
+    const pillEl = pillRef.current;
+    // La primera ubicación no se anima; las siguientes sí.
+    if (primeraVez.current && pillEl) pillEl.style.transition = "none";
+    medir();
+    if (primeraVez.current && pillEl) {
+      primeraVez.current = false;
+      requestAnimationFrame(() => { pillEl.style.transition = ""; });
+    }
+  }, [medir, role]);
+
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const ro = new ResizeObserver(medir);
+    ro.observe(nav);
+    window.addEventListener("resize", medir);
+    return () => { ro.disconnect(); window.removeEventListener("resize", medir); };
+  }, [medir]);
+
+  // Esc cierra el cajón en celular
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setIsOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, setIsOpen]);
+
+  return (
+    <>
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-[3px] z-[200] md:hidden"
+          onClick={() => setIsOpen(false)}
+        />
+      )}
+
+      <aside
+        className="rail"
+        data-open={isOpen}
+        style={{ ["--acc" as string]: colorAcento }}
+      >
+        {/* Fondo: negro puro con hojas abajo y un resplandor muy tenue */}
+        <div className="rail__bg" aria-hidden="true">
+          <RailBottomDecor color={colorAcento} className="rail__leaves-bottom" />
+        </div>
+
+        {/* ── CABECERA (solo celular): botón para cerrar ─────────── */}
+        <div className="rail__top">
+          <button
+            onClick={() => setIsOpen(false)}
+            className="rail__close"
+            aria-label="Cerrar menú"
+          >
+            <X size={20} strokeWidth={2} />
+          </button>
+
+        </div>
+
+        {/* ── NAVEGACIÓN ─────────────────────────────────────────── */}
+        <nav ref={navRef} className="rail__nav no-scrollbar" aria-label="Secciones">
+          <span ref={pillRef} aria-hidden="true" className="rail__pill">
+            <PillLeaves color={colorAcento} className="rail__pill-leaves" />
+          </span>
+
+          <ul className="rail__list">
+            {filteredMenuItems.map((item) => {
+              const isActive = activeTab === item.id;
+              const Icon = item.icon;
+              const avisos = badges[item.id] ?? 0;
+              return (
+                <li key={item.id} className="rail__item">
+                  <button
+                    ref={(el) => {
+                      if (el) btnRefs.current.set(item.id, el);
+                      else btnRefs.current.delete(item.id);
+                    }}
+                    onClick={() => {
+                      setActiveTab(item.id);
+                      if (typeof window !== "undefined" && window.innerWidth < 768) setIsOpen(false);
+                    }}
+                    aria-current={isActive ? "page" : undefined}
+                    title={item.title}
+                    className="rail__btn"
+                  >
+                    <span className="rail__icon">
+                      <Icon size={22} strokeWidth={1.8} />
+                      {avisos > 0 && (
+                        <span className="rail__badge">{avisos > 99 ? "99+" : avisos}</span>
+                      )}
+                    </span>
+                    <span className="rail__label">{item.label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        {/* ── PIE: salir ─────────────────────────────────────────── */}
+        <div className="rail__foot">
+          <button onClick={onLogout} className="rail__exit" title="Cerrar sesión">
+            <LogOut size={21} strokeWidth={1.8} />
+            <span className="rail__label">Salir</span>
+          </button>
+        </div>
+      </aside>
+    </>
+  );
+}

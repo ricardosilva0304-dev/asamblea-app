@@ -1,0 +1,639 @@
+@import "tailwindcss";
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   PORTAL DE RESIDENTES — variables de tema (claro/oscuro)
+   Cada residente elige su propio tema y color de acento desde
+   Configuración › Apariencia; solo se aplica a su sesión del portal
+   (no afecta el panel de administración).
+   ══════════════════════════════════════════════════════════════════════ */
+[data-portal-theme="oscuro"] {
+  --portal-bg: #0a0e14;
+  /* Tarjetas en negro puro (igual que el bloque de Estado de cuenta) */
+  --portal-card: #000000;
+  --portal-card-soft: rgba(255, 255, 255, 0.03);
+  --portal-surface: rgba(255, 255, 255, 0.05);
+  --portal-surface-hover: rgba(255, 255, 255, 0.1);
+  --portal-border: rgba(255, 255, 255, 0.09);
+  --portal-border-strong: rgba(255, 255, 255, 0.14);
+  --portal-input-bg: #0a0e14;
+  --portal-input-border: #334155;
+  --portal-text: #ffffff;
+  --portal-text-secondary: #e2e8f0;
+  --portal-text-muted: #94a3b8;
+  --portal-text-faint: #64748b;
+  --portal-text-dim: #475569;
+  --portal-overlay: rgba(0, 0, 0, 0.6);
+  --portal-popover: #0b0f16;
+  --portal-info-bg: rgba(59, 130, 246, 0.08);
+  --portal-info-border: rgba(59, 130, 246, 0.22);
+  --portal-info-label: #7dabfb;
+  --portal-info-text: #e2e8f0;
+  --portal-info-card-bg: rgba(255, 255, 255, 0.04);
+  --portal-info-card-border: rgba(59, 130, 246, 0.16);
+  --portal-success-bg: rgba(16, 185, 129, 0.1);
+  --portal-success-border: rgba(16, 185, 129, 0.25);
+  --portal-success-text: #6ee7b7;
+  color-scheme: dark;
+}
+
+[data-portal-theme="claro"] {
+  --portal-bg: #eef1f6;
+  --portal-card: #ffffff;
+  --portal-card-soft: rgba(15, 23, 42, 0.03);
+  --portal-surface: rgba(15, 23, 42, 0.045);
+  --portal-surface-hover: rgba(15, 23, 42, 0.08);
+  --portal-border: rgba(15, 23, 42, 0.09);
+  --portal-border-strong: rgba(15, 23, 42, 0.15);
+  --portal-input-bg: #ffffff;
+  --portal-input-border: #cbd5e1;
+  --portal-text: #0f172a;
+  --portal-text-secondary: #1e293b;
+  --portal-text-muted: #64748b;
+  --portal-text-faint: #94a3b8;
+  --portal-text-dim: #94a3b8;
+  --portal-overlay: rgba(15, 23, 42, 0.5);
+  --portal-popover: #ffffff;
+  --portal-info-bg: #eef4ff;
+  --portal-info-border: #cfe0fc;
+  --portal-info-label: #1d4ed8;
+  --portal-info-text: #1e293b;
+  --portal-info-card-bg: #ffffff;
+  --portal-info-card-border: #dbe7fd;
+  --portal-success-bg: #ecfdf5;
+  --portal-success-border: #a7e8cd;
+  --portal-success-text: #047857;
+  color-scheme: light;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   LOGIN — evita el fondo claro del autocompletado del navegador
+   ══════════════════════════════════════════════════════════════════════ */
+.login-input:-webkit-autofill,
+.login-input:-webkit-autofill:hover,
+.login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #ffffff;
+  caret-color: #ffffff;
+  box-shadow: 0 0 0 1000px #0d0d0b inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Oculta la barra de scroll del menú lateral */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Llamado a votar: pulso suave (respeta "reducir movimiento") */
+@keyframes pulse-soft {
+
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.012);
+  }
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .animate-pulse-soft,
+  .animate-pulse {
+    animation: none;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════════════
+   RIEL LATERAL (sidebar) — SIEMPRE una sola columna, negro puro, ícono
+   sobre etiqueta y una píldora que se desliza hasta la sección activa.
+     · PC       → riel fijo de 96px
+     · celular  → el mismo riel como cajón (botón hamburguesa de la barra)
+     · pantallas bajas → se compacta; si aun así no cabe, el menú hace scroll
+   El color de acento llega por la variable --acc.
+   ══════════════════════════════════════════════════════════════════════ */
+.rail {
+  --acc: #d4a72c;
+  --acc-hi: color-mix(in srgb, var(--acc) 58%, white);
+  --ink: color-mix(in srgb, var(--acc) 16%, #a3a9b6);
+  --chip: 36px;
+  --radius-tile: 12px;
+  /* Alto de cada sección: se reparte el alto disponible (11 secciones), con un mínimo que
+     nunca aprieta ícono y etiqueta; si aun así no cabe, el menú hace scroll. */
+  --item-gap: 4px;
+  --item-h: clamp(48px, calc((100dvh - 150px) / 11), 68px);
+
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 210;
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #000;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  transform: translateX(-104%);
+  transition: transform 0.32s cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+.rail[data-open="true"] {
+  transform: none;
+  box-shadow: 0 0 70px -8px rgba(0, 0, 0, 0.95);
+}
+
+/* Fondo y hojas */
+.rail__bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(130% 30% at 100% 100%, color-mix(in srgb, var(--acc) 11%, transparent), transparent 72%),
+    radial-gradient(120% 20% at 100% 0%, color-mix(in srgb, var(--acc) 8%, transparent), transparent 72%);
+}
+
+.rail__leaves-top {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 96px;
+  height: auto;
+  opacity: 0.7;
+}
+
+.rail__leaves-bottom {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 110px;
+  height: auto;
+  opacity: 0.65;
+}
+
+/* Cabecera: marca (PC) o cerrar (celular) + búsqueda */
+.rail__top {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 8px 8px;
+}
+
+.rail__close {
+  flex: none;
+  width: var(--chip);
+  height: var(--chip);
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+}
+
+.rail__close {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  cursor: pointer;
+  transition: color 0.2s, background 0.2s;
+}
+
+.rail__close:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Navegación: una columna que reparte el alto disponible */
+.rail__nav {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+}
+
+.rail__list {
+  flex: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--item-gap);
+}
+
+.rail__item {
+  flex: none;
+  height: var(--item-h);
+}
+
+.rail__btn {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: color 0.2s, background-color 0.2s;
+}
+
+.rail__btn:hover:not([aria-current]) {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.rail__btn[aria-current] {
+  color: var(--acc-hi);
+}
+
+.rail__btn[aria-current] .rail__label {
+  color: color-mix(in srgb, var(--acc) 38%, white);
+}
+
+.rail__btn:focus-visible,
+.rail__exit:focus-visible,
+.rail__close:focus-visible,
+.mobilebar__btn:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--acc) 80%, white);
+  outline-offset: -2px;
+}
+
+.rail__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.rail__label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.005em;
+}
+
+.rail__badge {
+  position: absolute;
+  top: -7px;
+  right: -12px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  color: #fff;
+  background: #f43f5e;
+  box-shadow: 0 0 0 2px #000, 0 0 12px rgba(244, 63, 94, 0.55);
+}
+
+/* Píldora activa (se desliza entre secciones) */
+.rail__pill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: var(--radius-tile);
+  background: linear-gradient(155deg,
+      color-mix(in srgb, var(--acc) 36%, transparent),
+      color-mix(in srgb, var(--acc) 12%, transparent));
+  border: 1px solid color-mix(in srgb, var(--acc) 52%, transparent);
+  box-shadow:
+    0 12px 30px -12px color-mix(in srgb, var(--acc) 75%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  transition:
+    transform 0.46s cubic-bezier(0.3, 1.22, 0.42, 1),
+    width 0.3s ease, height 0.3s ease, opacity 0.2s ease;
+}
+
+.rail__pill-leaves {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 42px;
+  height: 42px;
+  opacity: 0.95;
+}
+
+/* Pie: salir */
+.rail__foot {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 8px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.rail__exit {
+  position: relative;
+  width: 80px;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: transparent;
+  color: #f4a77a;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.rail__exit:hover {
+  background: rgba(244, 114, 70, 0.1);
+  color: #ffbb94;
+}
+
+/* Portal de residentes: unidad arriba y botón de alertas sobre "Salir" */
+.rail__unit {
+  position: relative;
+  flex: none;
+  margin: 12px 8px 0;
+  padding: 7px 4px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--acc-hi);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.rail__notif {
+  position: relative;
+  width: 80px;
+  height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.rail__notif:hover {
+  background: rgba(255, 255, 255, 0.045);
+  color: #fff;
+}
+
+.rail__notif[aria-expanded="true"] {
+  color: var(--acc-hi);
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+}
+
+.rail__notif:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--acc) 80%, white);
+  outline-offset: -2px;
+}
+
+/* PC: riel fijo dentro del layout */
+@media (min-width: 768px) {
+  .rail {
+    position: relative;
+    inset: auto;
+    z-index: 20;
+    flex: none;
+    transform: none;
+    transition: none;
+    box-shadow: none;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .rail[data-open="true"] {
+    box-shadow: none;
+  }
+
+  .rail__top {
+    display: none;
+  }
+
+  .rail__leaves-top {
+    opacity: 0.45;
+  }
+
+  .rail__nav {
+    padding-top: 14px;
+  }
+}
+
+/* Pantallas bajas: se compacta para seguir en una sola columna */
+@media (max-height: 760px) {
+  .rail {
+    --chip: 32px;
+  }
+
+  .rail__top {
+    padding: 10px 8px 6px;
+  }
+
+  .rail {
+    --item-gap: 2px;
+    --item-h: clamp(46px, calc((100dvh - 130px) / 11), 68px);
+  }
+
+  .rail__btn {
+    gap: 3px;
+  }
+
+  .rail__label {
+    font-size: 10.5px;
+  }
+
+  .rail__icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .rail__foot {
+    padding: 6px 8px 8px;
+  }
+
+  .rail__exit,
+  .rail__notif {
+    height: 46px;
+    gap: 3px;
+  }
+
+  .rail__unit {
+    margin-top: 8px;
+    padding: 5px 4px;
+  }
+}
+
+/* Pantallas muy bajas: el menú hace scroll (sin barra) y se desvanece abajo como pista */
+@media (max-height: 640px) {
+  .rail__nav {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 20px), transparent);
+  }
+}
+
+/* Celular (cajón): lleva la cabecera con el botón cerrar, así que se descuenta más alto */
+@media (max-width: 767px) {
+  .rail {
+    --item-h: clamp(46px, calc((100dvh - 215px) / 11), 64px);
+  }
+}
+
+/* Barra mínima del celular: hamburguesa + nombre */
+.mobilebar {
+  --acc: #d4a72c;
+  position: sticky;
+  top: 0;
+  /* Por encima de los paneles de filtros (z-40, que necesitan sus menús sobre las tarjetas)
+     y por debajo de los modales (z-90 en adelante). */
+  z-index: 60;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: calc(56px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) 14px 0 8px;
+  overflow: hidden;
+  background: #000;
+  border-bottom: 1px solid color-mix(in srgb, var(--acc) 22%, rgba(255, 255, 255, 0.06));
+}
+
+.mobilebar__btn {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}
+
+.mobilebar__btn:active {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mobilebar__dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #f43f5e;
+  box-shadow: 0 0 0 2px #000;
+}
+
+.mobilebar__name {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.mobilebar__leaves {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 96px;
+  height: auto;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .mobilebar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .rail,
+  .rail__pill {
+    transition: none !important;
+  }
+}
